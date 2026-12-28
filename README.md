@@ -9,7 +9,7 @@ The write discipline for a curated, file-backed memory: every change is retrieve
 - **One decision per batch.** A pipeline retrieves relevant blocks, makes a single decider call over integer-mapped candidates, and applies ADD / UPDATE / DELETE / NONE with per-event refusals recorded.
 - **Integer mapping is the guardrail.** A decider that references a target by anything but a valid integer index voids the whole batch.
 
-Status: private working repo, built in November 2026 and not actively developed since. The decider is injected by the caller — this package holds no model call and no telemetry.
+Status: public repo, built in November 2026 and not actively developed since. The decider is injected by the caller — this package holds no model call and no telemetry.
 
 ## 🧭 What it does and why
 
@@ -83,4 +83,4 @@ Import the package from your own curation code, supplying your own decider funct
 
 ## 📄 License
 
-MIT — see `LICENSE`. This is a private working repo.
+Apache-2.0 — see `LICENSE`. Copyright (c) 2026 Saurabh Seshabhattar.
