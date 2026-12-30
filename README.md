@@ -15,28 +15,28 @@ Status: public repo, built in November 2026 and not actively developed since. Th
 
 A memory that an automated process can rewrite freely will drift: facts get overwritten, duplicates accumulate, and nobody can reconstruct why. This package makes memory writes behave like code changes — proposed against retrieved context, decided explicitly, applied atomically, and committed where they can be read back.
 
-## 🏗️ How it is put together
+## 🏗️ Architecture
 
-```text
-  new facts
-      |
-      v
-  +-------------------+     +-------------------+
-  |  retrieve         | --> |  decide (one call)|
-  |  relevant blocks  |     |  ADD / UPDATE /   |
-  +-------------------+     |  DELETE / NONE    |
-                            |  by integer index |
-                            +-------------------+
-                                     |
-                                     v
-  +-------------------+     +-------------------+
-  |  mutations.jsonl  | <-- |  apply            |
-  |  audit index      |     |  refusals recorded|
-  +-------------------+     +-------------------+
-                                     |
-                                     v
-                            git commit (one batch)
+New facts go through `run_pipeline`: matching blocks are retrieved from the git-backed store, one injected decider call returns events by integer index, and the applied batch lands as one git commit plus a line in `mutations.jsonl`.
+
+```mermaid
+flowchart TD
+    F["new facts"] --> R["retrieve()<br/>lexical overlap"]
+    S[("block dir<br/>*.md + frontmatter")] -->|GitBlockStore.all| R
+    R -->|"candidates by integer idx"| D{"decider(facts, view)<br/>injected by caller"}
+    D -->|"ADD / UPDATE / DELETE / NONE"| V{"validate batch<br/>integer targets only"}
+    V -->|"bad index"| X["PipelineError<br/>whole batch refused"]
+    V -->|ok| A["apply events<br/>Block.append, limit + read_only"]
+    A -->|"BlockError"| RF["refused list"]
+    A -->|"put / delete"| S
+    A --> C["GitBlockStore.commit_batch<br/>one git commit"]
+    A --> M[("mutations.jsonl<br/>audit index")]
+    RF --> M
 ```
+
+- `memory_discipline/pipeline.py` — `retrieve`, `run_pipeline`, batch validation and apply
+- `memory_discipline/block.py` — `Block` with `append` / `replace` / `rethink`, limits and read-only
+- `memory_discipline/store.py` — `GitBlockStore` (`get`, `all`, `put`, `delete`, `commit_batch`)
 
 ## ▶️ Where it runs
 
